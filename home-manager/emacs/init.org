@@ -1031,6 +1031,13 @@ READMEの通りに設定
   (use-package envrc
     :ensure t
 
+    :custom
+    ;; ghostelではシェル側のdirenvフックに任せる。
+    ;; envrc-modeが有効だとDIRENV_*を含む環境がシェルに引き継がれ、
+    ;; fish起動時にnix-darwinの設定でPATHがリセットされても、
+    ;; direnvはロード済みと判断して.envrcを再適用しなくなるため。
+    (envrc-global-modes '((not ghostel-mode) t))
+
     :hook (after-init . envrc-global-mode))
 #+end_src
 ** [[https://github.com/smihica/emmet-mode][emmet-mode]] - emmetインテグレーション
