@@ -22,22 +22,22 @@
   };
   emacs-ghostel = {
     pname = "emacs-ghostel";
-    version = "91c86d21bb611167960ba503e8b22262bb8d5993";
+    version = "467e0af733561e6dba43098fb71da5d021bd91da";
     src = fetchFromGitHub {
       owner = "dakra";
       repo = "ghostel";
-      rev = "91c86d21bb611167960ba503e8b22262bb8d5993";
+      rev = "467e0af733561e6dba43098fb71da5d021bd91da";
       fetchSubmodules = false;
-      sha256 = "sha256-z1s5wki6XhGWHumLvdlqcvRMgfJdG4TfZw8/AMhZkhw=";
+      sha256 = "sha256-rzC9YOSplV//UPt0ahxNmhe6ao0kL1QdYhLw/ew11h8=";
     };
-    date = "2026-11-09";
+    date = "2026-11-17";
   };
   emacs-ghostel-module = {
     pname = "emacs-ghostel-module";
-    version = "v0.62.0";
+    version = "v0.66.0";
     src = fetchurl {
-      url = "https://github.com/dakra/ghostel/releases/download/v0.62.0/ghostel-module-aarch64-macos.dylib";
-      sha256 = "sha256-URqt39b7z85sSrj3B+xSZ9qn0XON83nztZSJ7ihRzP4=";
+      url = "https://github.com/dakra/ghostel/releases/download/v0.66.0/ghostel-module-aarch64-macos.dylib";
+      sha256 = "sha256-RrxsHRv+gaAlG73BOMYoKddYbcXj5bXD0PVI1SGuRgE=";
     };
   };
   emacs-lsp-proxy = {
