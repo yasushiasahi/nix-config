@@ -1439,38 +1439,64 @@ eldoc表示時にemacs組み込みのmarkdown-ts-modeを使用する
     ;; Sass
     (add-to-list 'apheleia-mode-alist '(scss-ts-mode . prettier-scss))
 
-    ;; biome
-    ;; デフォルトはformatなので、check版を定義
-    (add-to-list 'apheleia-formatters '(biome-check . ("apheleia-npx" "biome" "check" "--write" "--stdin-file-path" filepath)))
-
-    ;;biomeを優先して使う
-    (add-to-list 'apheleia-mode-alist '(js-ts-mode . biome-check))
-    (add-to-list 'apheleia-mode-alist '(typescript-ts-mode . biome-check))
-    (add-to-list 'apheleia-mode-alist '(tsx-ts-mode . biome-check))
-    (add-to-list 'apheleia-mode-alist '(json-ts-mode . biome-check))
-    (add-to-list 'apheleia-mode-alist '(html-ts-mode . biome-check))
-    (add-to-list 'apheleia-mode-alist '(css-ts-mode . biome-check))
-    (add-to-list 'apheleia-mode-alist '(astro-ts-mode . biome-check))
-
-    ;; package.jsonにpettierがあればpretterにする
-    (defun my/set-prettier-formatter ()
-      (if (my/check-prettier-in-project)
-          (setq-local apheleia-formatter '(prettier))))
-
-    (add-hook 'js-ts-mode-hook #'my/set-prettier-formatter)
-    (add-hook 'typescript-ts-mode-hook #'my/set-prettier-formatter)
-    (add-hook 'tsx-ts-mode-hook #'my/set-prettier-formatter)
-    (add-hook 'json-ts-mode-hook #'my/set-prettier-formatter)
-    (add-hook 'html-ts-mode-hook #'my/set-prettier-formatter)
-    (add-hook 'css-ts-mode-hook #'my/set-prettier-formatter)
-
-    (defun my/set-prettier-astro-formatter ()
-      (if (my/check-prettier-in-project)
-          (setq-local apheleia-formatter '(prettier-astro))))
-
-    (add-hook 'astro-ts-mode-hook #'my/set-prettier-astro-formatter)
+    ;; biomeはapheleiaではなく下のreformatterで実行する
 
     (apheleia-global-mode +1))
+#+end_src
+
+** [[https://github.com/purcell/emacs-reformatter][reformatter]] - ファイルパスを渡すフォーマッター定義
+biomeをstdin経由で実行すると、nursery/useTailwindSortedClassesが適用されない不具合がある。
+https://github.com/biomejs/biome/issues/12809
+apheleiaはstdin経由でしか実行できないため、reformatterで一時ファイルを書き換える形で実行する。
+一時ファイルは編集中のファイルと同じディレクトリに作るので、biome.jsonなどは通常どおり解決される。
+#+begin_src emacs-lisp :tangle yes
+  ;; reformatter-defineはマクロ展開時に(functionp exit-code-success-p)を検査するため、
+  ;; lambdaを直接渡さず、use-packageより前のトップレベルで関数を定義しておく。
+  (defun my/biome-exit-code-success-p (code)
+    "biome check --writeの終了コードCODEを成功とみなすか。
+  自動修正できない診断が残ると exit 1 になるため、0と1を成功扱いにする。"
+    (memq code '(0 1)))
+
+  (use-package reformatter
+    :ensure t
+
+    :config
+    (defun my/biome-executable ()
+      "プロジェクトのnode_modules/.bin/biomeを優先し、なければPATH上のbiomeを返す。"
+      (if-let* ((dir (locate-dominating-file default-directory "node_modules/.bin/biome")))
+          (expand-file-name "node_modules/.bin/biome" dir)
+        "biome"))
+
+    (reformatter-define biome-check
+      :program (my/biome-executable)
+      :args (list "check" "--write" input-file)
+      :stdin nil
+      :stdout nil
+      :input-file (reformatter-temp-file-in-current-directory)
+      :exit-code-success-p my/biome-exit-code-success-p
+      :lighter "")
+
+    ;; package.jsonにprettierがあればapheleiaでprettierを使い、なければbiomeを使う
+    (defun my/setup-web-formatter (prettier-formatter)
+      (if (my/check-prettier-in-project)
+          (setq-local apheleia-formatter (list prettier-formatter))
+        ;; apheleia-global-modeはメジャーモードのフックの後に有効化されるので、ここで抑止できる
+        (setq-local apheleia-inhibit t)
+        (biome-check-on-save-mode +1)))
+
+    (defun my/setup-web-formatter-default ()
+      (my/setup-web-formatter 'prettier))
+
+    (defun my/setup-web-formatter-astro ()
+      (my/setup-web-formatter 'prettier-astro))
+
+    (add-hook 'js-ts-mode-hook #'my/setup-web-formatter-default)
+    (add-hook 'typescript-ts-mode-hook #'my/setup-web-formatter-default)
+    (add-hook 'tsx-ts-mode-hook #'my/setup-web-formatter-default)
+    (add-hook 'json-ts-mode-hook #'my/setup-web-formatter-default)
+    (add-hook 'html-ts-mode-hook #'my/setup-web-formatter-default)
+    (add-hook 'css-ts-mode-hook #'my/setup-web-formatter-default)
+    (add-hook 'astro-ts-mode-hook #'my/setup-web-formatter-astro))
 
 
   (require 'json)
