@@ -235,6 +235,20 @@ let
             tailwindLs
           ];
         }
+        # lsp-proxy組み込みのcss設定はcss-lsのみ。language-serversは配列ごと
+        # 置き換えられるので、css-lsも明示したうえでtailwindcss-lsを追加する。
+        {
+          name = "css";
+          language-id = "css";
+          file-types = [ "css" ];
+          language-servers = [
+            {
+              name = "css-ls";
+              except-features = [ "format" ];
+            }
+            tailwindLs
+          ];
+        }
       ];
     };
 
